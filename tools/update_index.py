@@ -61,7 +61,18 @@ def scan(roots):
     return found
 
 
-def build(reg, owner_text):
+def old_rows(text):
+    """rows of the current AUTO table, by folder path (kept when this branch lacks that folder)"""
+    m = re.search(r'<!-- AUTO:START.*?<!-- AUTO:END -->', text, re.S)
+    rows = {}
+    for line in (m.group(0).splitlines() if m else []):
+        k = re.match(r'\| [^|]+ \| `([^`]+)` \|', line)
+        if k: rows[k.group(1)] = line
+    return rows
+
+
+def build(reg, owner_text, prev=None):
+    prev = prev or {}
     nums = [int(n) for n in re.findall(r'^## (\d+)\.', owner_text, re.M)]
     sec = (max(nums) + 1) if nums else 1
     known = [d['path'] for d in reg['designs']]
@@ -69,11 +80,17 @@ def build(reg, owner_text):
              'هذا القسم يتحدث بروحه من ملفات المستودع: كم ملف في كل مجلد، ومتى آخر تعديل. '
              'الوصف والسجل في الأقسام اللي فوق.', '',
              '| التصميم | المجلد | الملفات | آخر تعديل |', '|---|---|---|---|']
+    done = set()
     for d in reg['designs']:
+        done.add(d['path'])
         if os.path.isdir(os.path.join(ROOT, d['path'])):
             lines.append(f"| {d['title']} | `{d['path']}` | {summary(d['path'])} | {last_date(d['path'])} |")
+        elif d['path'] in prev:
+            lines.append(prev[d['path']])          # folder lives on another branch: keep its row
         else:
             lines.append(f"| {d['title']} | `{d['path']}` | ⚠️ المجلد مو موجود | — |")
+    # never drop rows written by sessions on other branches
+    lines += [row for path, row in prev.items() if path not in done]
     new = [p for p in scan(reg['roots'])
            if p not in known and not any(p.startswith(k + '/') for k in known)]
     if new:
@@ -95,7 +112,7 @@ def main():
     else:
         text = open(INDEX, encoding='utf-8').read()
     owner = owner_part(text)
-    auto, new = build(reg, owner)
+    auto, new = build(reg, owner, old_rows(text))
     out = owner + '\n---\n\n' + auto
     cur = open(INDEX, encoding='utf-8').read() if os.path.exists(INDEX) else ''
     if cur == out:
