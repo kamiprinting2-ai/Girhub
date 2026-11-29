@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>Kami launch reel</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#EDE9E0}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;background:#EDE9E0;font-family:'IBM Plex Sans Arabic',sans-serif;color:#2E3B2A}
+.abs{position:absolute}
+.rd{font-family:'Readex Pro',sans-serif;font-weight:700}
+/* A: hook */
+#hook{left:0;right:0;top:600px;display:flex;flex-direction:column;align-items:center}
+#hk1{font-size:210px;line-height:1.05;display:inline-block}
+#hk2{font-size:120px;display:inline-block;background:#E2CDCC;border-radius:40px;padding:4px 50px 24px;margin-top:26px}
+#hk3{font-size:46px;margin-top:40px;color:#394634;font-weight:500;font-family:'IBM Plex Sans Arabic'}
+#dot{width:120px;height:120px;border-radius:50%;background:#2E3B2A;left:480px;top:900px}
+/* B: grid */
+.tile{position:absolute;overflow:hidden;border-radius:34px;background:#ddd;box-shadow:0 18px 44px rgba(46,59,42,.22)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mask{overflow:hidden;display:inline-block;padding-bottom:12px}
+.mask>span{display:inline-block}
+#lblB{left:0;right:0;top:250px;text-align:center;font-size:96px}
+/* C: edit */
+#lblC{left:0;right:0;top:230px;text-align:center}
+#lblC .mask{background:rgba(237,233,224,.94);border-radius:34px;padding:14px 46px 26px;box-shadow:0 16px 40px rgba(0,0,0,.2)}
+#lblC .mask>span{font-size:84px;color:#2E3B2A}
+#glass{left:90px;right:90px;top:1300px;height:150px;border-radius:80px;background:rgba(46,59,42,.55);
+  backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+  border:1.5px solid rgba(255,255,255,.55);box-shadow:0 20px 50px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.6);
+  display:flex;align-items:center;justify-content:space-around;padding:0 26px}
+.chip{display:flex;align-items:center;gap:14px;font-family:'Readex Pro';font-weight:600;font-size:40px;color:#fff;padding:14px 26px 18px;border-radius:50px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.chip.on{background:#EDE9E0;color:#2E3B2A;text-shadow:none}
+.chip svg{width:40px;height:40px}
+.br{position:absolute;width:56px;height:56px;border-color:#fff;border-style:solid;border-width:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+#sel{position:absolute}
+.sw{position:absolute;width:74px;height:74px;border-radius:50%;border:5px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+/* D: order */
+#flood{border-radius:50%;background:#2E3B2A;z-index:20}
+#order{left:0;right:0;top:500px;display:flex;flex-direction:column;align-items:center}
+#ordT{font-size:116px;color:#EDE9E0;text-align:center;margin-bottom:80px}
+#rows{position:relative;min-width:700px}
+.row{display:flex;align-items:center;gap:40px;height:175px;position:relative}
+.row .ic{width:116px;height:116px;border-radius:50%;background:#9CAB86;display:flex;align-items:center;justify-content:center;flex:none;position:relative;z-index:2}
+.row .ic svg{width:64px;height:64px}
+.row .tx{font-family:'Readex Pro';font-weight:600;font-size:76px;color:#EDE9E0}
+#rail{position:absolute;right:55px;top:87px;width:6px;background:#9CAB86;border-radius:3px;transform-origin:top}
+/* E: prints */
+#wall{background:linear-gradient(200deg,#B2BF9D,#9CAB86)}
+.leaf{position:absolute;border-radius:50%;background:#2E3B2A;filter:blur(38px);opacity:.13}
+.print{position:absolute;background:#fbfaf6;padding:18px 18px 64px;box-shadow:0 30px 50px rgba(30,40,28,.35),0 4px 10px rgba(30,40,28,.2)}
+.print .ph{width:100%;height:100%;overflow:hidden;position:relative}
+.print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#endT{left:0;right:0;top:250px;text-align:center}
+#e1{font-size:78px}
+#e2{font-size:54px;white-space:nowrap;display:inline-block;background:#E2CDCC;border-radius:30px;padding:6px 38px 16px;margin-top:16px}
+#cta{left:0;right:0;top:1285px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:22px;background:#2E3B2A;color:#EDE9E0;border-radius:999px;padding:22px 46px 26px;font-family:'Readex Pro';font-weight:600;font-size:46px;box-shadow:0 16px 40px rgba(46,59,42,.3)}
+.pill b{direction:ltr;unicode-bidi:isolate;font-weight:700}
+#handle{margin-top:26px;font-family:'Readex Pro';font-weight:600;font-size:42px;direction:ltr}
+.emoji{font-family:'Noto Color Emoji';font-weight:400}
+</style></head><body><div id="st">
+
+<!-- E (bottom layer, revealed when flood contracts) -->
+<div id="E" class="abs" style="inset:0;opacity:0;z-index:0">
+  <div id="wall" class="abs" style="inset:0"></div>
+  <div class="leaf" style="width:520px;height:140px;left:-80px;top:380px;transform:rotate(-30deg)"></div>
+  <div class="leaf" style="width:420px;height:110px;left:40px;top:560px;transform:rotate(-55deg)"></div>
+  <div class="leaf" style="width:600px;height:150px;left:620px;top:1180px;transform:rotate(25deg)"></div>
+  <div class="leaf" style="width:380px;height:100px;left:780px;top:980px;transform:rotate(60deg)"></div>
+  <div class="print" id="p1" style="left:70px;top:640px;width:400px;height:520px"><div class="ph"><img src="photos/toppers.jpg" style="object-position:45% 62%"></div></div>
+  <div class="print" id="p3" style="left:610px;top:660px;width:400px;height:500px"><div class="ph"><img src="photos/sticker.jpg"></div></div>
+  <div class="print" id="p2" style="left:310px;top:580px;width:460px;height:610px"><div class="ph"><img src="photos/cups.jpg" style="object-position:40% 55%"></div></div>
+  <div id="endT" class="abs"><div class="rd" id="e1">عندكم فكرة لمشروعكم؟</div><div class="rd" id="e2">نصمم وننفذ أي ديزاين تبونه <span class="emoji">🤍</span></div></div>
+  <div id="cta" class="abs">
+    <div class="pill"><svg width="56" height="56" viewBox="0 0 24 24"><path fill="#9CAB86" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#EDE9E0" d="M16.9 14.3c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1-.3.2-.6.1a7 7 0 0 1-3.4-3c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.3 5.3 0 0 0 1.1 2.8 12 12 0 0 0 4.6 4.1c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.2-.3-.3-.6-.4z"/></svg><span>حيّاكم على الواتساب</span><b>66606959</b></div>
+    <div id="handle">@kami.printing</div>
+  </div>
+</div>
+
+<!-- A + B + C layer -->
+<div id="ABC" class="abs" style="inset:0;z-index:1">
+  <div id="hook" class="abs"><div class="rd" id="hk1">فكرتكم..</div><div class="rd" id="hk2">نطبعها ✦</div><div id="hk3">كامي للطباعة</div></div>
+  <div id="dot" class="abs"></div>
+  <div id="lblB" class="abs rd"><span class="mask"><span id="lblBs">من أعمالنا</span></span></div>
+  <div id="tiles"></div>
+  <div id="lblC" class="abs rd"><span class="mask"><span id="lblCs">نصمم على ذوقكم</span></span></div>
+  <div id="sel"><div class="br" style="left:0;top:0;border-left-width:8px;border-top-width:8px;border-top-left-radius:18px"></div><div class="br" style="right:0;top:0;border-right-width:8px;border-top-width:8px;border-top-right-radius:18px"></div><div class="br" style="left:0;bottom:0;border-left-width:8px;border-bottom-width:8px;border-bottom-left-radius:18px"></div><div class="br" style="right:0;bottom:0;border-right-width:8px;border-bottom-width:8px;border-bottom-right-radius:18px"></div></div>
+  <div class="sw" id="sw1" style="background:#9CAB86"></div><div class="sw" id="sw2" style="background:#E2CDCC"></div><div class="sw" id="sw3" style="background:#C98A7E"></div>
+  <div id="glass" class="abs">
+    <div class="chip" id="c1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>الاسم</div>
+    <div class="chip" id="c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>الشعار</div>
+    <div class="chip" id="c3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="16" r="3"/></svg>الألوان</div>
+  </div>
+</div>
+
+<!-- D layer -->
+<div id="flood" class="abs"></div>
+<div id="D" class="abs" style="inset:0;opacity:0;z-index:21">
+  <div id="order" class="abs">
+    <div class="rd" id="ordT"><span class="mask"><span id="ordTs">ومن طلبكم..</span></span></div>
+    <div id="rows"></div>
+  </div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const P=(t,a,b)=>cl((t-a)/(b-a));
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const out=x=>1-Math.pow(1-cl(x),3), out5=x=>1-Math.pow(1-cl(x),5);
+const spring=x=>{x=cl(x);return x>=1?1:1-Math.exp(-6.5*x)*Math.cos(11*x)};
+const lerp=(a,b,p)=>a+(b-a)*p;
+// tiles: [src, objpos, scale] ; tile 0 is the one that expands
+const T=[['cups.jpg','40% 55%',1],['toppers.jpg','45% 62%',1],['sticker.jpg','50% 50%',1],['sheet.jpg','50% 45%',1],['cups.jpg','64% 40%',2.1],['toppers.jpg','78% 52%',1.9]];
+const W=470,H=330,G=30,X=[555,55],Y0=470;
+const rect=i=>({x:X[i%2],y:Y0+Math.floor(i/2)*(H+G),w:W,h:H});
+$('tiles').innerHTML=T.map((d,i)=>`<div class="tile" id="t${i}"><img src="photos/${d[0]}" style="object-position:${d[1]};transform:scale(${d[2]})"></div>`).join('');
+const R=[['استلمنا فكرتكم','m4 12 5 5L20 6'],['صممناها','m4 12 5 5L20 6'],['طبعناها','m4 12 5 5L20 6'],['وصلت لكم 🤍','m4 12 5 5L20 6']];
+$('rows').innerHTML=R.map((r,i)=>`<div class="row" id="r${i}"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2E3B2A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path id="ck${i}" d="${r[1]}" stroke-dasharray="30" stroke-dashoffset="30"/></svg></div><div class="tx">${r[0].replace('🤍','<span class="emoji">🤍</span>')}</div></div>`).join('');
+$('rows').insertAdjacentHTML('afterbegin','<div id="rail"></div>'); $('rail').style.height=(175*3)+'px';
+function box(el,x,y,w,h){Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})}
+const BEAT=.5;
+window.renderAt=function(t){
+  // ---------- A: hook (0 - 2.0) ----------
+  const squeeze=io(P(t,1.55,2.0));
+  const hk=$('hook'); hk.style.opacity=t<2.0?1:0;
+  hk.style.transform=`scaleX(${1-squeeze}) scaleY(${1-squeeze*.7})`;
+  $('hk1').style.transform=`translateY(${(1-out5(P(t,-.4,.35)))*60}px)`;
+  $('hk2').style.transform=`scale(${.9+.1*spring(P(t,-.2,.6))}) rotate(${-2+2*spring(P(t,-.2,.6))}deg)`;
+  $('hk3').style.opacity=out(P(t,.3,.8));
+  // dot: appears as hook squeezes, then bursts into tiles
+  const dIn=P(t,1.75,2.0), dOut=P(t,2.0,2.15);
+  $('dot').style.opacity=(t>1.75&&t<2.2)?1:0;
+  $('dot').style.transform=`scale(${dOut>0?1+dOut*1.5:spring(dIn)})`;
+  // ---------- B: grid (2.0 - 5.5) ----------
+  const ex=io(P(t,5.4,6.1)); // tile0 expansion
+  for(let i=0;i<6;i++){
+    const el=$('t'+i), r=rect(i), p=spring(P(t,2.0+i*.25,2.0+i*.25+.7));
+    const cx=540,cy=960; let x=lerp(cx-60,r.x,p), y=lerp(cy-60,r.y,p), w=lerp(120,r.w,p), h=lerp(120,r.h,p);
+    const drift=(t-2)*-6; y+=drift*(t>2?1:0);
+    let op=t<2+i*.25?0:1, rad=34;
+    if(i===0){ x=lerp(x,0,ex); y=lerp(y,0,ex); w=lerp(w,1080,ex); h=lerp(h,1920,ex); rad=34*(1-ex); }
+    else if(ex>0){ const dir=(i%2? -1:1); x+=dir*ex*900; op*=1-ex; }
+    box(el,x,y,w,h); el.style.opacity=op; el.style.borderRadius=rad+'px';
+    el.style.zIndex=i===0?5:1;
+    if(i===0) el.querySelector('img').style.transform=`scale(${1+ex*.05+Math.max(0,t-6.1)*.02})`;
+  }
+  $('tiles').style.display=t<2?'none':'block';
+  const lb=out5(P(t,2.5,3.0))*(1-io(P(t,5.2,5.5)));
+  $('lblBs').style.transform=`translateY(${(1-out5(P(t,2.5,3.0)))*120 + io(P(t,5.2,5.5))*-120}px)`; $('lblB').style.opacity=t<2.4||t>5.6?0:1;
+  // ---------- C: edit (6.0 - 9.5) ----------
+  $('lblC').style.opacity=t<6.0||t>9.6?0:1; $('lblC').style.zIndex=6;
+  $('lblCs').style.transform=`translateY(${(1-out5(P(t,6.1,6.6)))*120}px)`;
+  const g=$('glass'); g.style.zIndex=7; const gp=spring(P(t,6.4,7.1));
+  g.style.opacity=t<6.4||t>9.75?0:1; g.style.transform=`translateY(${(1-gp)*320}px) scale(${.85+.15*gp})`;
+  ['c1','c2','c3'].forEach((c,i)=>{const on=t>=7.0+i*.5&&t<7.5+i*.5+(i==2?2:0); $(c).classList.toggle('on',on);
+    const k=P(t,7.0+i*.5,7.25+i*.5); $(c).style.transform=`scale(${on?1+.12*Math.sin(Math.PI*k):1})`});
+  // selection brackets move per chip (name tag -> character -> colors)
+  const S=[[700,560,250,640],[300,700,440,470],[110,1010,430,300]];
+  let si=t<7.5?0:t<8.0?1:2, sp=spring(P(t,7.0+si*.5,7.0+si*.5+.5));
+  const a=S[Math.max(0,si-1)], b=S[si], s=si===0?[540,960,0,0]:a;
+  const sel=$('sel'); sel.style.zIndex=6; sel.style.opacity=t<7.0||t>9.5?0:1;
+  box(sel,lerp(s[0],b[0],sp),lerp(s[1],b[1],sp),lerp(s[2],b[2],sp),lerp(s[3],b[3],sp));
+  ['sw1','sw2','sw3'].forEach((s2,i)=>{const p=spring(P(t,8.05+i*.12,8.6+i*.12)); const el=$(s2); el.style.zIndex=6;
+    el.style.left=(170+i*110)+'px'; el.style.top='1110px'; el.style.opacity=t<8.05+i*.12||t>9.5?0:1; el.style.transform=`scale(${p})`});
+  // ---------- D: flood + order (9.5 - 13.0) ----------
+  const fIn=io(P(t,9.5,10.0)), fOut=io(P(t,12.6,13.1));
+  const fr=fIn*1650*(1-fOut); const fl=$('flood');
+  const fcx=540, fcy=1375;
+  box(fl,fcx-fr,fcy-fr,fr*2,fr*2); fl.style.opacity=(t>9.5&&t<13.15)?1:0;
+  const D=$('D'); D.style.opacity=t>10.0&&t<12.75?1:0;
+  $('ordTs').style.transform=`translateY(${(1-out5(P(t,10.0,10.45)))*130}px)`;
+  for(let i=0;i<4;i++){const s0=10.35+i*.45, p=spring(P(t,s0,s0+.55)); const r=$('r'+i);
+    r.style.opacity=t<s0?0:1; r.style.transform=`translateX(${(1-p)*-160}px)`;
+    $('ck'+i).style.strokeDashoffset=30*(1-out(P(t,s0+.12,s0+.4)));}
+  $('rail').style.transform=`scaleY(${out(P(t,10.35,11.7))})`;
+  D.style.transform=`scale(${1-fOut*.3})`;
+  // ---------- E: prints (13.0 - 16.0) ----------
+  $('E').style.opacity=t>=12.6?1:0; $('ABC').style.opacity=t<12.6?1:0;
+  [['p1',13.0,-7,-500],['p3',13.25,6,-500],['p2',13.5,-1.5,-600]].forEach(([id,s0,rot,dy])=>{
+    const p=spring(P(t,s0,s0+.75)); const el=$(id); el.style.opacity=t<s0?0:1;
+    el.style.transform=`translateY(${(1-p)*dy + (t>s0? -(t-s0)*5:0)}px) rotate(${rot*(2-p)}deg) scale(${1.15-.15*p})`;});
+  $('E').style.transform=`scale(${1+Math.max(0,t-13.2)*.012})`;
+  document.querySelectorAll('.leaf').forEach((l,i)=>{l.style.marginLeft=Math.sin(t*1.3+i)*14+'px'});
+  const e1=out5(P(t,13.6,14.05)), e2=spring(P(t,13.85,14.5));
+  $('e1').style.opacity=e1; $('e1').style.transform=`translateY(${(1-e1)*60}px)`;
+  $('e2').style.opacity=cl(e2*2); $('e2').style.transform=`scale(${.8+.2*e2})`;
+  const cp=spring(P(t,14.3,15.0)); $('cta').style.opacity=t<14.3?0:1; $('cta').style.transform=`translateY(${(1-cp)*200}px)`;
+  const hit=P(t,15.5,15.9); $('cta').querySelector('.pill').style.transform=`scale(${1+.06*Math.sin(Math.PI*hit)})`;
+};
+window.renderAt(0);
+</script></body></html>
