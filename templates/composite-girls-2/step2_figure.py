@@ -1,52 +1,63 @@
-"""Step 2: build the new child: toddler.jpg head + the gold dress body from smile.jpg (smile-cut.png).
-Output figure.png (RGBA, body-image coordinates)."""
+"""Step 2 (v2): new child = toddler.jpg head + gold dress body from smile.jpg.
+Head: rembg alpha limited to a head-shaped region (drops the man's sleeve), edge colours decontaminated
+(edge pixels take the colour of the nearest solid hair/skin pixel) to kill the light halo.
+Saves head.png and body.png (RGBA, body-image coords) + figure.png (combined)."""
 import numpy as np, cv2
 from PIL import Image
-# --- toddler head mask
-t = np.array(Image.open('toddler.jpg').convert('RGB')); tm = np.array(Image.open('toddler-mask.png').convert('L')).astype(np.float32)
+t = np.array(Image.open('toddler.jpg').convert('RGB')); a = np.array(Image.open('toddler-mask.png').convert('L')).astype(np.float32)
+lt = np.load('toddler_lm.npy')[0]; ls = np.load('smile_lm.npy')[0]
+H0, W0 = a.shape; yy, xx = np.mgrid[:H0, :W0]
+# head region: ellipse around the face, generous for curls, then a flat cut a bit under the chin
+eyes = (lt[33] + lt[263]) / 2; chin = lt[152]
+fw = np.linalg.norm(lt[33] - lt[263])
+cx, cy = eyes[0] + 4, eyes[1] - 0.15 * fw
+ry = 2.0 * fw
+rx = np.where(xx < cx, 1.62 * fw, 1.95 * fw)          # tighter on the left (man's sleeve side)
+ell = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
+region = np.clip((1.12 - ell) / 0.12, 0, 1)
+cut_y = chin[1] + 12
+region *= np.clip((cut_y - yy) / 10, 0, 1)
 hsv = cv2.cvtColor(t, cv2.COLOR_RGB2HSV)
-lt = np.load('toddler_lm.npy')[0]
-chin = lt[152]
-white = (hsv[..., 1] < 40) & (hsv[..., 2] > 150)            # man's sleeve + collar
-tm[white] = 0
-yy, xx = np.mgrid[:t.shape[0], :t.shape[1]]
-cut_y = chin[1] + 14                                          # a little neck under the chin
-tm[yy > cut_y] = 0
-tm[(xx < 150)] = 0                                            # far-left = man's shirt/arm
-# light sleeve fringe at the left edge of the hair: drop light low-saturation pixels left of the face
-fr = (hsv[..., 1] < 80) & (hsv[..., 2] > 105) & (xx < lt[33][0] - 105)
-tm[fr] = 0
-tm = cv2.morphologyEx(tm, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-tm = cv2.morphologyEx(tm, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))   # refill small holes in the curls
-# keep only the biggest blob (the head)
-n, lab, st, _ = cv2.connectedComponentsWithStats((tm > 128).astype(np.uint8))
-big = 1 + np.argmax(st[1:, 4]); tm = np.where(lab == big, tm, 0)
-# soften the neck cut
-fade = np.clip((cut_y - yy) / 12, 0, 1); tm = tm * fade
-head = np.dstack([t, tm.astype(np.uint8)])
-# --- body: smile-cut minus her head (hair/face/earrings) above the choker
+sleeve = ((hsv[..., 1] < 70) & (hsv[..., 2] > 120) & ((xx < cx - 1.05 * fw) | (yy > chin[1] - 5))).astype(np.float32)   # shirt/collar only, never the hair parting
+sleeve = cv2.dilate(sleeve, np.ones((5, 5), np.uint8))
+a = a / 255 * region * (1 - sleeve)
+left = (xx < cx - 1.05 * fw)
+closed = cv2.morphologyEx(a.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
+a = np.where(left, closed, a)                                   # fill the bites in the left curls
+grey = left & (hsv[..., 1] < 75) & (hsv[..., 2] > 95)           # leftover blue-grey sleeve (curls are darker)
+a[grey] = 0
+a = cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+a = cv2.GaussianBlur(a, (0, 0), 1.0)
+a = np.clip(a, 0, 1) ** 1.5                                     # thinner soft fringe (no dark rim)
+# decontaminate: edge colours <- nearest solid pixel colour
+solid = (a > 0.92).astype(np.uint8)
+_, lab = cv2.distanceTransformWithLabels(1 - solid, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+ys, xs = np.where(solid > 0)
+idx = np.zeros(lab.max() + 1, np.int64); 
+# map label -> solid pixel index
+lab_at_solid = lab[ys, xs]; idx[lab_at_solid] = np.arange(len(ys))
+near = idx[lab]
+dec = t.copy(); edge = (a > 0.01) & (a <= 0.92)
+dec[edge] = t[ys[near[edge]], xs[near[edge]]]
+w = np.clip((a - 0.35) / 0.5, 0, 1)[..., None]                                     # keep real colour where mostly opaque
+col = (t * w + dec * (1 - w)).astype(np.uint8)
+head = np.dstack([col, (a * 255).astype(np.uint8)])
+# body: smile-cut without her head (cut above the choker), earring + hair strip removed
 b = np.array(Image.open('smile-cut.png').convert('RGBA')).astype(np.float32)
-ls = np.load('smile_lm.npy')[0]
-by = np.mgrid[:b.shape[0], :b.shape[1]][0]; bx = np.mgrid[:b.shape[0], :b.shape[1]][1]
-choker_top = 935
-keep = np.clip((by - (choker_top - 12)) / 12, 0, 1)            # remove everything above the choker
-# earrings hang below the cut beside the neck: clear two boxes (wall behind them)
-# old girl's earring + hair strip right of the choker (below the cut line)
+by, bx = np.mgrid[:b.shape[0], :b.shape[1]]
+keep = np.clip((by - (935 - 12)) / 12, 0, 1)
 keep[(bx > 795) & (bx < 905) & (by < 950)] = 0
 v = b[..., :3].max(2)
-keep[(bx > 755) & (bx <= 800) & (by > 905) & (by < 952) & (v < 110)] = 0      # dark hair bit beside the choker end
+keep[(bx > 755) & (bx <= 800) & (by > 905) & (by < 952) & (v < 110)] = 0
 keep = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 2.5)
 b[..., 3] *= keep
-# --- place head: toddler chin -> just above body chin, eye distance 0.95 x the original girl's
 s = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
-target_chin = np.array([ls[152][0] - 6, ls[152][1] + 2])
-M = np.float32([[s, 0, target_chin[0] - s * chin[0]], [0, s, target_chin[1] - s * chin[1]]])
-H, W = b.shape[:2]
-hw = cv2.warpAffine(head, M, (W, H), flags=cv2.INTER_LANCZOS4, borderValue=(0, 0, 0, 0)).astype(np.float32)
-a = hw[..., 3:4] / 255
-fig = b.copy()
-fig[..., :3] = hw[..., :3] * a + b[..., :3] * (1 - a)
-fig[..., 3] = np.maximum(b[..., 3], hw[..., 3])
+tc = np.array([ls[152][0] - 6, ls[152][1] + 2])
+M = np.float32([[s, 0, tc[0] - s * chin[0]], [0, s, tc[1] - s * chin[1]]])
+Hb, Wb = b.shape[:2]
+hw = cv2.warpAffine(head, M, (Wb, Hb), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+Image.fromarray(hw, 'RGBA').save('head.png'); Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGBA').save('body.png')
+ha = hw[..., 3:4].astype(np.float32) / 255
+fig = b.copy(); fig[..., :3] = hw[..., :3] * ha + b[..., :3] * (1 - ha); fig[..., 3] = np.maximum(b[..., 3], hw[..., 3])
 Image.fromarray(np.clip(fig, 0, 255).astype(np.uint8), 'RGBA').save('figure.png')
-np.save('figure_face.npy', np.array([target_chin[0], target_chin[1] - s * (chin[1] - lt[1, 1])]))
 print('head scale', round(float(s), 3))
