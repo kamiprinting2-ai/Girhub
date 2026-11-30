@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const { spawn } = require('child_pro
   const [V, out, mode, ts] = process.argv.slice(2); const FPS = 30;
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   pg.on('pageerror', e => console.log('ERR', e.message));
-  await pg.goto('file://' + path.join(__dirname, 'reel.html'), { waitUntil: 'networkidle' });
+  await pg.goto('file://' + path.join(__dirname, process.env.PAGE || 'reel.html'), { waitUntil: 'networkidle' });
   await pg.evaluate(() => document.fonts.ready);
   const meta = await pg.evaluate(() => ({ DUR: window.DUR, BPM: window.BPM, SFX: window.SFX }));
   if (mode === 'stills') {
