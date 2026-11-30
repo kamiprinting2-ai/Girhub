@@ -35,6 +35,11 @@
   },
   {
    "group": "فيديو",
+   "path": "video/dana-reel",
+   "title": "ريل توزيعات دانة (مصدر)"
+  },
+  {
+   "group": "فيديو",
    "path": "video/five-reels",
    "title": "٥ ريلز متنوعة (مصدر)"
   },
