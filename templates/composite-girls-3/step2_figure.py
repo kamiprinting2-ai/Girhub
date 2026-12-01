@@ -28,9 +28,23 @@ _xs = np.arange(W0); _w = np.clip((jaw[0, 0] + 22 - _xs) / 10, 0, 1)
 limit = np.maximum(limit, _w * (jaw[0, 1] + 72))
 region *= np.clip((limit[None, :] - yy) / 8, 0, 1)
 hsv = cv2.cvtColor(t, cv2.COLOR_RGB2HSV)
+# real neck of the toddler (her own skin under the chin, down to the collar) -> added after the region cut
+_nb = (xx > 495) & (xx < 766) & (yy > chin[1] - 70) & (yy < 990)
+_sk = _nb & (hsv[..., 0] <= 19) & (hsv[..., 1] > 58) & (hsv[..., 1] < 165) & (hsv[..., 2] > 85) & (hsv[..., 2] < 235)
+_sk = cv2.morphologyEx(_sk.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+_sk = cv2.morphologyEx(_sk, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+_n, _lb, _st, _ = cv2.connectedComponentsWithStats(_sk)
+neck = (_lb == 1 + int(np.argmax(_st[1:, 4]))).astype(np.uint8)
+neck = cv2.erode(neck, np.ones((3, 3), np.uint8))
+neck = cv2.GaussianBlur(neck.astype(np.float32), (0, 0), 2.2)
+# the side of a neck turns away from the light: darken the skin near the neck's outer edge (not near the face)
+_in = cv2.distanceTransform((neck > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+_side = np.clip(1 - _in / 14, 0, 1) * (neck > 0.02) * (yy > chin[1] + 5)
+t = (t.astype(np.float32) * (1 - 0.28 * _side[..., None])).astype(np.uint8)
 sleeve = 0 * ((hsv[..., 1] < 70) & (hsv[..., 2] > 120) & ((xx < cx - 1.05 * fw) | (yy > chin[1] - 5))).astype(np.float32)   # shirt/collar only, never the hair parting
 sleeve = cv2.dilate(sleeve, np.ones((5, 5), np.uint8))
 a = a / 255 * region * (1 - sleeve)
+a = np.maximum(a, neck)
 left = (xx < cx - 1.05 * fw)
 closed = cv2.morphologyEx(a.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
 a = np.where(left, closed, a)                                   # fill the bites in the left curls
@@ -72,6 +86,8 @@ b = np.array(Image.open('smile-cut.png').convert('RGBA')).astype(np.float32)
 by, bx = np.mgrid[:b.shape[0], :b.shape[1]]
 keep = np.clip((by - (935 - 12)) / 12, 0, 1)
 keep[(bx > 795) & (bx < 905) & (by < 950)] = 0
+keep[(bx > 796) & (bx < 848) & (by < 1002)] = 0      # her right earring hangs down to the shoulder
+keep[(bx > 562) & (bx < 608) & (by < 958)] = 0       # her left earring / hair beside the neck
 v = b[..., :3].max(2)
 keep[(bx > 755) & (bx <= 800) & (by > 905) & (by < 952) & (v < 110)] = 0
 # the original girl's chin hangs over the choker in her photo: drop her skin there (the new neck shows instead)
@@ -92,11 +108,11 @@ choker = cv2.GaussianBlur(choker, (0, 0), 1.0)
 Image.fromarray((choker * 255).astype(np.uint8)).save('choker_mask.png')
 b[..., 3] *= keep
 s = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
-tc = np.array([ls[152][0] - 6, ls[152][1] + 2])
+tc = np.array([ls[152][0] - 6, ls[152][1] - 10])   # chin just at the top of the choker, her own neck behind it
 # straighten half of the head tilt (around the chin) and lift the head so a short neck shows above the choker
 tilt = np.degrees(np.arctan2(lt[263][1] - lt[33][1], lt[263][0] - lt[33][0]))
 eye_d = s * np.linalg.norm(lt[33] - lt[263])
-lift = 0.04 * eye_d
+lift = 0.0
 tc = tc + np.array([0, -lift])
 R = cv2.getRotationMatrix2D((float(chin[0]), float(chin[1])), tilt * 0.5, s)     # rotate+scale about the chin
 R[:, 2] += tc - chin
@@ -104,6 +120,13 @@ M = R.astype(np.float32)
 np.save('head_M.npy', M)
 Hb, Wb = b.shape[:2]
 hw = cv2.warpAffine(head, M, (Wb, Hb), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+# her neck goes INTO the dress: nothing of the head layer below the choker's lower edge
+_cmk = choker > 0.5; _cols = np.where(_cmk.any(0))[0]
+_bot = np.array([np.where(_cmk[:, c])[0].max() for c in _cols], np.float32)
+_bot = cv2.GaussianBlur(_bot.reshape(1, -1), (0, 0), 6).ravel()
+_yb = np.interp(np.arange(Wb), _cols, _bot)
+_hy = np.arange(Hb)[:, None]
+hw[..., 3] = (hw[..., 3] * np.clip((_yb[None, :] - 10 - _hy) / 6, 0, 1)).astype(np.uint8)
 Image.fromarray(hw, 'RGBA').save('head.png'); Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGBA').save('body.png')
 ha = hw[..., 3:4].astype(np.float32) / 255
 fig = b.copy(); fig[..., :3] = hw[..., :3] * ha + b[..., :3] * (1 - ha); fig[..., 3] = np.maximum(b[..., 3], hw[..., 3])

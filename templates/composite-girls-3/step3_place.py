@@ -86,10 +86,19 @@ fig = Image.alpha_composite(Image.alpha_composite(b_l, chin_sh), h_l)
 _cm = np.array(Image.open('choker_mask.png').convert('L')).astype(np.float32) / 255
 _chin_y = toF(lt[152])[1]                                                  # new chin in body coords
 _yy = np.arange(_cm.shape[0])[:, None]
-_cm *= np.clip((_yy - (_chin_y - 14)) / 8, 0, 1)                           # choker covers only the tip of the chin
+_cm *= np.clip((_yy - (_chin_y - 3)) / 5, 0, 1)                            # chin stays in front of the choker's top edge
 _cm = cv2.GaussianBlur(_cm, (0, 0), 1.5)
 ch_a = Image.fromarray((_cm * 255).astype(np.uint8))
-c_l = prep(body_rgb, ch_a, 1.25, 0)
+# choker: its own colour, from the untouched photo, matched to the same choker worn by the girl next to her
+_ch_src = np.array(body.convert('RGB')); _cmask = np.array(Image.open('choker_mask.png').convert('L')) > 128
+_sc = np.array(SC.crop((520, 860, 760, 1040)).convert('RGB')); _shs = cv2.cvtColor(_sc, cv2.COLOR_RGB2HSV)
+_sg = (_shs[..., 0] >= 14) & (_shs[..., 0] <= 34) & (_shs[..., 1] > 120) & (_shs[..., 2] > 120)
+_d = cv2.cvtColor(_sc, cv2.COLOR_RGB2LAB)[_sg].astype(np.float32)
+_Lc = cv2.cvtColor(_ch_src, cv2.COLOR_RGB2LAB).astype(np.float32); _s = _Lc[_cmask]
+_Lc = (_Lc - _s.mean(0)) * np.clip(_d.std(0) / _s.std(0), 0.85, 1.2) + _d.mean(0)
+print('choker LAB src', _s.mean(0).round(1), 'dst', _d.mean(0).round(1))
+choker_rgb = Image.fromarray(cv2.cvtColor(np.clip(_Lc, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB))
+c_l = prep(choker_rgb, ch_a, 0, 60)
 cha = np.array(c_l.split()[3]).astype(np.float32) / 255
 hav = np.array(h_l.split()[3]).astype(np.float32) / 255
 contact = cv2.GaussianBlur(np.roll(hav, 4, axis=0), (0, 0), 3) * cha * 0.35
@@ -113,4 +122,4 @@ for l in (shadow, layer, occ_l, front_l): out = Image.alpha_composite(out, l)
 out.convert('RGB').save('final.png')
 for nme, l in [('L1-scene-smiling', SC.convert('RGBA')), ('L2-shadow', shadow), ('L3-new-child', layer), ('L4-overlap', occ_l), ('L5-front-girls', front_l)]:
     l.save(f'layer-{nme}.png')
-print('placed', ox, oy, gw, gh)
+np.save('place.npy', np.array([scale, ox, oy])); print('placed', ox, oy, gw, gh)

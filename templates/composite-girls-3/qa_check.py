@@ -4,7 +4,7 @@ from PIL import Image
 F = np.array(Image.open('final.png').convert('RGB'))
 lab = cv2.cvtColor(F, cv2.COLOR_RGB2LAB).astype(np.float32); g = cv2.cvtColor(F, cv2.COLOR_RGB2GRAY).astype(np.float32)
 lt = np.load('toddler_lm.npy')[0]; M = np.load('head_M.npy')
-scale, ox, oy = 0.66, -204, 279
+scale, ox, oy = np.load('place.npy')
 pw = cv2.transform(lt[None].astype(np.float32), M)[0] * scale + [ox, oy]      # new girl landmarks in the final image
 def cheeks(p, r):  # two cheek boxes from landmark points 205 / 425
     return [(int(p[i][0]) - r, int(p[i][1]) - r, int(p[i][0]) + r, int(p[i][1]) + r) for i in (205, 425)]
