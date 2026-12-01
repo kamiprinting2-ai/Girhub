@@ -74,7 +74,10 @@ _dec = _br.copy(); _dec[_e] = _br[_ys[_near[_e]], _xs[_near[_e]]]
 _w = np.clip((_ba - 0.3) / 0.6, 0, 1)[..., None]                      # real colour where mostly opaque
 _br = (_br * _w + _dec * (1 - _w)).astype(np.uint8)
 body_rgb = Image.fromarray(_br); body_alpha = Image.fromarray((_ba * 255).astype(np.uint8))
-b_l = prep(body_rgb, body_alpha, 0.45, 25)
+# QA: the dress was ~2.5x sharper and more contrasty than the same dress on the girl next to her -> soften + lower contrast
+_Lb2 = lab(body_rgb); _m = _Lb2[..., 0][np.array(body_alpha) > 200].mean(); _Lb2[..., 0] = _m + (_Lb2[..., 0] - _m) * 0.9
+body_rgb = Image.fromarray(np.clip(_Lb2, 0, 255).astype('uint8'), 'LAB').convert('RGB')
+b_l = prep(body_rgb, body_alpha, 0.57, 0)
 h_l = prep(head_rgb, head.split()[3], 0, 70)
 # chin shadow: head silhouette shifted down onto the choker/neck, only where body is
 ha = np.array(h_l.split()[3]).astype(np.float32)
