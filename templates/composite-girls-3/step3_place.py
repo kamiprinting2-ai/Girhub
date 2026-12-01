@@ -1,0 +1,78 @@
+"""Step 3 (v2): place the new child (head.png + body.png) on the far left of step1.png.
+- head and body colour-matched separately (head -> scene girls' skin/hair, body -> same dress in the scene)
+- matched softness: body softened to the head's level, head lightly sharpened; one shared grain pass
+- chin shadow on the choker, contact shadow on the sofa, overlap shading under the front girl."""
+import numpy as np, cv2
+from PIL import Image, ImageFilter, ImageChops
+SC = Image.open('step1.png').convert('RGB'); W, H = SC.size
+head = Image.open('head.png').convert('RGBA'); body = Image.open('body.png').convert('RGBA')
+front = Image.open('scene-girls-mask.png').convert('L')
+lt = np.load('toddler_lm.npy')[0]; ls = np.load('smile_lm.npy')[0]
+s_head = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
+chin = lt[152]; tc = np.array([ls[152][0] - 6, ls[152][1] + 2])
+toF = lambda p: tc + s_head * (p - chin)
+fe = toF(lt[[33, 263, 13, 152]])
+def lab(img): return np.array(img.convert('LAB')).astype(np.float32)
+def match(img, src_boxes, dst_boxes, amount=1.0):
+    s = np.concatenate([lab(img.crop(b)).reshape(-1, 3) for b in src_boxes])
+    d = np.concatenate([lab(SC.crop(b)).reshape(-1, 3) for b in dst_boxes])
+    L = lab(img); k = np.clip(d.std(0) / s.std(0), 0.8, 1.15)
+    L2 = (L - s.mean(0)) * (k * 0.6 + 0.4) + d.mean(0)
+    L = L * (1 - amount) + L2 * amount
+    return Image.fromarray(np.clip(L, 0, 255).astype('uint8'), 'LAB').convert('RGB')
+fx0, fy0 = int(fe[:2, 0].min() - 10), int(fe[:2, 1].min() + 10); fx1, fy1 = int(fe[:2, 0].max() + 10), int(fe[3, 1] - 25)
+# ONE colour transform for the whole child (face + dress sampled together, like v1 which looked natural)
+fig_rgb = Image.alpha_composite(body, head).convert('RGB')
+src = np.concatenate([lab(fig_rgb.crop((fx0, fy0, fx1, fy1))).reshape(-1, 3), lab(fig_rgb.crop((430, 1290, 540, 1480))).reshape(-1, 3)])
+dst = np.concatenate([lab(SC.crop((590, 740, 720, 890))).reshape(-1, 3), lab(SC.crop((600, 1040, 700, 1160))).reshape(-1, 3)])
+k = np.clip(dst.std(0) / src.std(0), 0.8, 1.15)
+def apply(img):
+    L = lab(img); L = (L - src.mean(0)) * (k * 0.6 + 0.4) + dst.mean(0)
+    return Image.fromarray(np.clip(L, 0, 255).astype('uint8'), 'LAB').convert('RGB')
+head_rgb = apply(head.convert('RGB')); body_rgb = apply(body.convert('RGB'))
+# dress: second pass, whole dress vs the same whole dress worn in the scene (left girl), alpha-weighted
+fm = np.array(front)[1000:1449, 470:880] > 200                        # scene left girl, below the choker
+sd = lab(SC.crop((470, 1000, 880, 1449)))[fm]
+ba = np.array(body.split()[3]); bm = ba > 200; bm[:1000] = False
+sb = lab(body_rgb)[bm]
+Lb = lab(body_rgb)
+d = sd.mean(0) - sb.mean(0)
+Lb[..., 0] = np.clip(Lb[..., 0] + d[0] * 0.85, 0, 255)                 # brightness: most of the way
+Lb[..., 1:] = Lb[..., 1:] + d[1:] * 0.5                                 # tint: half, no stretch (avoids colour spikes)
+body_rgb = Image.fromarray(np.clip(Lb, 0, 255).astype('uint8'), 'LAB').convert('RGB')
+print('dress L/a/b src', sb.mean(0).round(1), 'dst', sd.mean(0).round(1))
+scale = 0.66
+gw, gh = int(body.width * scale), int(body.height * scale)
+face_c = fe[:3].mean(0)
+fx, fy = 250, 812
+ox, oy = int(fx - face_c[0] * scale), int(fy - face_c[1] * scale)
+def prep(rgb, a, blur, sharpen):
+    im = rgb.resize((gw, gh), Image.LANCZOS)
+    if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
+    if sharpen: im = im.filter(ImageFilter.UnsharpMask(radius=2, percent=sharpen, threshold=2))
+    im = im.convert('RGBA'); im.putalpha(a.resize((gw, gh), Image.LANCZOS)); return im
+b_l = prep(body_rgb, body.split()[3], 1.25, 0)
+h_l = prep(head_rgb, head.split()[3], 0.4, 45)
+# chin shadow: head silhouette shifted down onto the choker/neck, only where body is
+ha = np.array(h_l.split()[3]).astype(np.float32)
+sh = cv2.GaussianBlur(np.roll(ha, 9, axis=0), (0, 0), 7) * 0.42
+sh = sh * (np.array(b_l.split()[3]) / 255.0) * (1 - ha / 255.0)
+chin_sh = Image.new('RGBA', (gw, gh), (35, 18, 10, 0)); chin_sh.putalpha(Image.fromarray(sh.clip(0, 255).astype('uint8')))
+fig = Image.alpha_composite(Image.alpha_composite(b_l, chin_sh), h_l)
+# one shared grain over the whole child
+arr = np.array(fig).astype(np.float32)
+rng = np.random.default_rng(11)
+arr[..., :3] += rng.normal(0, 2.3, (gh, gw, 1)) + rng.normal(0, 1.0, (gh, gw, 3))
+fig = Image.fromarray(arr.clip(0, 255).astype('uint8'), 'RGBA')
+layer = Image.new('RGBA', (W, H)); layer.paste(fig, (ox, oy))
+sh_a = ImageChops.offset(layer.split()[3].filter(ImageFilter.GaussianBlur(28)), 26, 14).point(lambda v: int(v * 0.38))
+shadow = Image.new('RGBA', (W, H), (40, 18, 14, 0)); shadow.putalpha(sh_a)
+occ = ImageChops.multiply(front.filter(ImageFilter.GaussianBlur(22)), layer.split()[3]).point(lambda v: int(v * 0.45))
+occ_l = Image.new('RGBA', (W, H), (25, 10, 8, 0)); occ_l.putalpha(occ)
+front_l = SC.convert('RGBA'); front_l.putalpha(front)
+out = SC.convert('RGBA')
+for l in (shadow, layer, occ_l, front_l): out = Image.alpha_composite(out, l)
+out.convert('RGB').save('final.png')
+for nme, l in [('L1-scene-smiling', SC.convert('RGBA')), ('L2-shadow', shadow), ('L3-new-child', layer), ('L4-overlap', occ_l), ('L5-front-girls', front_l)]:
+    l.save(f'layer-{nme}.png')
+print('placed', ox, oy, gw, gh)
