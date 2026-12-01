@@ -29,7 +29,12 @@ k = np.clip(dst.std(0) / src.std(0), 0.8, 1.15)
 def apply(img):
     L = lab(img); L = (L - src.mean(0)) * (k * 0.6 + 0.4) + dst.mean(0)
     return Image.fromarray(np.clip(L, 0, 255).astype('uint8'), 'LAB').convert('RGB')
-head_rgb = apply(head.convert('RGB')); body_rgb = apply(body.convert('RGB'))
+body_rgb = apply(body.convert('RGB'))
+# head: keep her own features/contrast; only a light shift of brightness + white balance toward the scene
+_h = head.convert('RGB'); Lh = lab(_h)
+hs = lab(_h.crop((fx0, fy0, fx1, fy1))).reshape(-1, 3); hd = lab(SC.crop((590, 740, 720, 890))).reshape(-1, 3)
+Lh = Lh + (hd.mean(0) - hs.mean(0)) * np.array([0.35, 0.35, 0.35])
+head_rgb = Image.fromarray(np.clip(Lh, 0, 255).astype('uint8'), 'LAB').convert('RGB')
 # dress: second pass, whole dress vs the same whole dress worn in the scene (left girl), alpha-weighted
 fm = np.array(front)[1000:1449, 470:880] > 200                        # scene left girl, below the choker
 sd = lab(SC.crop((470, 1000, 880, 1449)))[fm]
@@ -52,7 +57,7 @@ def prep(rgb, a, blur, sharpen):
     if sharpen: im = im.filter(ImageFilter.UnsharpMask(radius=2, percent=sharpen, threshold=2))
     im = im.convert('RGBA'); im.putalpha(a.resize((gw, gh), Image.LANCZOS)); return im
 b_l = prep(body_rgb, body.split()[3], 1.25, 0)
-h_l = prep(head_rgb, head.split()[3], 0.4, 45)
+h_l = prep(head_rgb, head.split()[3], 0, 30)
 # chin shadow: head silhouette shifted down onto the choker/neck, only where body is
 ha = np.array(h_l.split()[3]).astype(np.float32)
 sh = cv2.GaussianBlur(np.roll(ha, 9, axis=0), (0, 0), 7) * 0.42
@@ -62,7 +67,9 @@ fig = Image.alpha_composite(Image.alpha_composite(b_l, chin_sh), h_l)
 # one shared grain over the whole child
 arr = np.array(fig).astype(np.float32)
 rng = np.random.default_rng(11)
-arr[..., :3] += rng.normal(0, 2.3, (gh, gw, 1)) + rng.normal(0, 1.0, (gh, gw, 3))
+noise = rng.normal(0, 2.3, (gh, gw, 1)) + rng.normal(0, 1.0, (gh, gw, 3))
+hmask = (np.array(h_l.split()[3]).astype(np.float32) / 255)[..., None]
+arr[..., :3] += noise * (1 - 0.55 * hmask)                       # lighter grain on the face
 fig = Image.fromarray(arr.clip(0, 255).astype('uint8'), 'RGBA')
 layer = Image.new('RGBA', (W, H)); layer.paste(fig, (ox, oy))
 sh_a = ImageChops.offset(layer.split()[3].filter(ImageFilter.GaussianBlur(28)), 26, 14).point(lambda v: int(v * 0.38))
