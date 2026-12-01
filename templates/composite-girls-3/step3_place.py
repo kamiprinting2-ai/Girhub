@@ -10,7 +10,7 @@ front = Image.open('scene-girls-mask.png').convert('L')
 lt = np.load('toddler_lm.npy')[0]; ls = np.load('smile_lm.npy')[0]
 s_head = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
 chin = lt[152]; tc = np.array([ls[152][0] - 6, ls[152][1] + 2])
-toF = lambda p: tc + s_head * (p - chin)
+_M = np.load('head_M.npy'); toF = lambda p: cv2.transform(np.asarray(p, np.float32).reshape(1, -1, 2), _M)[0].reshape(np.shape(p))
 fe = toF(lt[[33, 263, 13, 152]])
 def lab(img): return np.array(img.convert('LAB')).astype(np.float32)
 def match(img, src_boxes, dst_boxes, amount=1.0):

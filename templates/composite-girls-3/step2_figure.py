@@ -54,13 +54,49 @@ keep = np.clip((by - (935 - 12)) / 12, 0, 1)
 keep[(bx > 795) & (bx < 905) & (by < 950)] = 0
 v = b[..., :3].max(2)
 keep[(bx > 755) & (bx <= 800) & (by > 905) & (by < 952) & (v < 110)] = 0
+# the original girl's chin hangs over the choker in her photo: drop her skin there (the new neck shows instead)
+_hb = cv2.cvtColor(np.clip(b[..., :3], 0, 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+skin_b = (_hb[..., 0] <= 18) & (_hb[..., 1] > 35) & (_hb[..., 1] < 150) & (_hb[..., 2] > 110) & (by > 880) & (by < 975) & (bx > 600) & (bx < 830)
+skin_b = cv2.morphologyEx(skin_b.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).astype(bool)
+keep[skin_b] = 0
 keep = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 2.5)
 b[..., 3] *= keep
 s = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
 tc = np.array([ls[152][0] - 6, ls[152][1] + 2])
-M = np.float32([[s, 0, tc[0] - s * chin[0]], [0, s, tc[1] - s * chin[1]]])
+# straighten half of the head tilt (around the chin) and lift the head so a short neck shows above the choker
+tilt = np.degrees(np.arctan2(lt[263][1] - lt[33][1], lt[263][0] - lt[33][0]))
+eye_d = s * np.linalg.norm(lt[33] - lt[263])
+lift = 0.30 * eye_d
+tc = tc + np.array([0, -lift])
+R = cv2.getRotationMatrix2D((float(chin[0]), float(chin[1])), tilt * 0.5, s)     # rotate+scale about the chin
+R[:, 2] += tc - chin
+M = R.astype(np.float32)
+np.save('head_M.npy', M)
 Hb, Wb = b.shape[:2]
 hw = cv2.warpAffine(head, M, (Wb, Hb), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+# --- neck: own skin tone, in shadow under the chin, hidden behind the choker/dress (body drawn over it)
+pw = cv2.transform(lt[None].astype(np.float32), M)[0]
+jl, jr, cw = pw[172], pw[397], pw[152]                     # jaw corners + chin (warped)
+nw = 0.56 * np.linalg.norm(jr - jl)                        # neck width
+ncx = (jl[0] + jr[0]) / 2 * 0.4 + cw[0] * 0.6
+ntop = min(jl[1], jr[1]) - 4; nbot = 935 + 30
+yy2, xx2 = np.mgrid[:Hb, :Wb]
+half = nw / 2 * (1 + 0.10 * np.clip((yy2 - ntop) / max(nbot - ntop, 1), 0, 1))     # widens a little toward the shoulders
+nmask = np.clip((half - np.abs(xx2 - ncx)) / 10, 0, 1) * np.clip((yy2 - ntop) / 4, 0, 1) * np.clip((nbot - yy2) / 6, 0, 1)
+cheek = hw[int(pw[205][1]) - 6:int(pw[205][1]) + 6, int(pw[205][0]) - 6:int(pw[205][0]) + 6, :3].reshape(-1, 3).astype(np.float32)
+cheek2 = hw[int(pw[425][1]) - 6:int(pw[425][1]) + 6, int(pw[425][0]) - 6:int(pw[425][0]) + 6, :3].reshape(-1, 3).astype(np.float32)
+skin = np.median(np.concatenate([cheek, cheek2]), 0)
+t = np.clip((yy2 - cw[1]) / max(nbot - cw[1], 1), 0, 1)                  # 0 right under the chin -> 1 at the choker
+shade = 0.46 + 0.26 * t ** 0.7                                                 # darker under the chin
+side = 1 - 0.38 * (np.abs(xx2 - ncx) / np.maximum(half, 1)) ** 1.6        # roundness: darker at the sides
+neck_rgb = skin[None, None, :] * (shade * side)[..., None]
+neck_rgb += np.random.default_rng(5).normal(0, 2.0, neck_rgb.shape)
+na = nmask * (1 - np.clip((b[..., 3] / 255.0 - 0.6) / 0.35, 0, 1))        # only solid choker/dress stays in front
+na = cv2.GaussianBlur(na.astype(np.float32), (0, 0), 2.2)
+ha0 = hw[..., 3:4].astype(np.float32) / 255
+comb_rgb = hw[..., :3].astype(np.float32) * ha0 + np.clip(neck_rgb, 0, 255) * (1 - ha0)
+comb_a = np.maximum(hw[..., 3].astype(np.float32), na * 255)
+hw = np.dstack([np.where(comb_a[..., None] > 0, comb_rgb, 0), comb_a]).clip(0, 255).astype(np.uint8)
 Image.fromarray(hw, 'RGBA').save('head.png'); Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGBA').save('body.png')
 ha = hw[..., 3:4].astype(np.float32) / 255
 fig = b.copy(); fig[..., :3] = hw[..., :3] * ha + b[..., :3] * (1 - ha); fig[..., 3] = np.maximum(b[..., 3], hw[..., 3])
