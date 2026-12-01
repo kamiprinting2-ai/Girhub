@@ -52,10 +52,10 @@ Lb[..., 0] = np.clip(Lb[..., 0] + d[0] * 1.0, 0, 255)                 # brightne
 Lb[..., 1:] = Lb[..., 1:] + d[1:] * 1.0                                 # tint: half, no stretch (avoids colour spikes)
 body_rgb = Image.fromarray(np.clip(Lb, 0, 255).astype('uint8'), 'LAB').convert('RGB')
 print('dress L/a/b src', sb.mean(0).round(1), 'dst', sd.mean(0).round(1))
-scale = 0.66
+scale = 0.645
 gw, gh = int(body.width * scale), int(body.height * scale)
 face_c = fe[:3].mean(0)
-fx, fy = 250, 812
+fx, fy = 250, 855
 ox, oy = int(fx - face_c[0] * scale), int(fy - face_c[1] * scale)
 def prep(rgb, a, blur, sharpen):
     im = rgb.resize((gw, gh), Image.LANCZOS)
