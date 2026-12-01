@@ -107,7 +107,7 @@ choker = np.isin(lab_, big).astype(np.float32)
 choker = cv2.GaussianBlur(choker, (0, 0), 1.0)
 Image.fromarray((choker * 255).astype(np.uint8)).save('choker_mask.png')
 b[..., 3] *= keep
-s = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
+s = 1.12 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
 tc = np.array([ls[152][0] - 6, ls[152][1] - 10])   # chin just at the top of the choker, her own neck behind it
 # straighten half of the head tilt (around the chin) and lift the head so a short neck shows above the choker
 tilt = np.degrees(np.arctan2(lt[263][1] - lt[33][1], lt[263][0] - lt[33][0]))
