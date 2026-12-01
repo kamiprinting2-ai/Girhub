@@ -34,6 +34,12 @@ body_rgb = apply(body.convert('RGB'))
 _h = head.convert('RGB'); Lh = lab(_h)
 hs = lab(_h.crop((fx0, fy0, fx1, fy1))).reshape(-1, 3); hd = lab(SC.crop((590, 740, 720, 890))).reshape(-1, 3)
 Lh = Lh + (hd.mean(0) - hs.mean(0)) * np.array([0.35, 0.35, 0.35])
+# match the scene's light on the face (QA): -5 brightness, warmer, and the scene's light direction
+# (in the photo the cheek on the image-right is ~12 L brighter than the image-left one)
+Lh[..., 0] -= 5; Lh[..., 1] += 2.5; Lh[..., 2] += 5
+_hx = np.arange(Lh.shape[1])[None, :].astype(np.float32)
+_fc = toF(lt[[205, 425]]); _cx = _fc[:, 0].mean(); _span = abs(_fc[1, 0] - _fc[0, 0]) + 1
+Lh[..., 0] += np.clip((_hx - _cx) / _span, -1.2, 1.2) * 12
 head_rgb = Image.fromarray(np.clip(Lh, 0, 255).astype('uint8'), 'LAB').convert('RGB')
 # dress: second pass, whole dress vs the same whole dress worn in the scene (left girl), alpha-weighted
 fm = np.array(front)[1000:1449, 470:880] > 200                        # scene left girl, below the choker
@@ -42,8 +48,8 @@ ba = np.array(body.split()[3]); bm = ba > 200; bm[:1000] = False
 sb = lab(body_rgb)[bm]
 Lb = lab(body_rgb)
 d = sd.mean(0) - sb.mean(0)
-Lb[..., 0] = np.clip(Lb[..., 0] + d[0] * 0.85, 0, 255)                 # brightness: most of the way
-Lb[..., 1:] = Lb[..., 1:] + d[1:] * 0.5                                 # tint: half, no stretch (avoids colour spikes)
+Lb[..., 0] = np.clip(Lb[..., 0] + d[0] * 1.0, 0, 255)                 # brightness: most of the way
+Lb[..., 1:] = Lb[..., 1:] + d[1:] * 1.0                                 # tint: half, no stretch (avoids colour spikes)
 body_rgb = Image.fromarray(np.clip(Lb, 0, 255).astype('uint8'), 'LAB').convert('RGB')
 print('dress L/a/b src', sb.mean(0).round(1), 'dst', sd.mean(0).round(1))
 scale = 0.66
@@ -56,14 +62,39 @@ def prep(rgb, a, blur, sharpen):
     if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
     if sharpen: im = im.filter(ImageFilter.UnsharpMask(radius=2, percent=sharpen, threshold=2))
     im = im.convert('RGBA'); im.putalpha(a.resize((gw, gh), Image.LANCZOS)); return im
-b_l = prep(body_rgb, body.split()[3], 1.25, 0)
-h_l = prep(head_rgb, head.split()[3], 0, 30)
+# clean dress outline: pull the alpha in ~2 px and give fringe pixels the colour of the nearest solid dress pixel
+_ba = np.array(body.split()[3]).astype(np.float32) / 255
+_ba = cv2.erode(_ba, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+_ba = cv2.GaussianBlur(_ba, (0, 0), 0.9)
+_br = np.array(body_rgb); _solid = (_ba > 0.97).astype(np.uint8)
+_, _lab = cv2.distanceTransformWithLabels(1 - _solid, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+_ys, _xs = np.where(_solid > 0); _idx = np.zeros(_lab.max() + 1, np.int64); _idx[_lab[_ys, _xs]] = np.arange(len(_ys))
+_near = _idx[_lab]; _e = (_ba > 0.003) & (_ba <= 0.97)
+_dec = _br.copy(); _dec[_e] = _br[_ys[_near[_e]], _xs[_near[_e]]]
+_w = np.clip((_ba - 0.3) / 0.6, 0, 1)[..., None]                      # real colour where mostly opaque
+_br = (_br * _w + _dec * (1 - _w)).astype(np.uint8)
+body_rgb = Image.fromarray(_br); body_alpha = Image.fromarray((_ba * 255).astype(np.uint8))
+b_l = prep(body_rgb, body_alpha, 0.45, 25)
+h_l = prep(head_rgb, head.split()[3], 0, 70)
 # chin shadow: head silhouette shifted down onto the choker/neck, only where body is
 ha = np.array(h_l.split()[3]).astype(np.float32)
 sh = cv2.GaussianBlur(np.roll(ha, 9, axis=0), (0, 0), 7) * 0.42
 sh = sh * (np.array(b_l.split()[3]) / 255.0) * (1 - ha / 255.0)
 chin_sh = Image.new('RGBA', (gw, gh), (35, 18, 10, 0)); chin_sh.putalpha(Image.fromarray(sh.clip(0, 255).astype('uint8')))
 fig = Image.alpha_composite(Image.alpha_composite(b_l, chin_sh), h_l)
+# choker back IN FRONT of the chin (it wraps the neck), with a soft contact shadow of the chin on it
+_cm = np.array(Image.open('choker_mask.png').convert('L')).astype(np.float32) / 255
+_chin_y = toF(lt[152])[1]                                                  # new chin in body coords
+_yy = np.arange(_cm.shape[0])[:, None]
+_cm *= np.clip((_yy - (_chin_y - 14)) / 8, 0, 1)                           # choker covers only the tip of the chin
+_cm = cv2.GaussianBlur(_cm, (0, 0), 1.5)
+ch_a = Image.fromarray((_cm * 255).astype(np.uint8))
+c_l = prep(body_rgb, ch_a, 1.25, 0)
+cha = np.array(c_l.split()[3]).astype(np.float32) / 255
+hav = np.array(h_l.split()[3]).astype(np.float32) / 255
+contact = cv2.GaussianBlur(np.roll(hav, 4, axis=0), (0, 0), 3) * cha * 0.35
+c_arr = np.array(c_l).astype(np.float32); c_arr[..., :3] *= (1 - contact[..., None])
+fig = Image.alpha_composite(fig, Image.fromarray(c_arr.clip(0, 255).astype('uint8'), 'RGBA'))
 # one shared grain over the whole child
 arr = np.array(fig).astype(np.float32)
 rng = np.random.default_rng(11)

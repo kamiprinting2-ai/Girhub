@@ -19,8 +19,13 @@ cut_y = chin[1] + 12
 # cut along the jaw (head is tilted): polyline of the lower face oval, extended sideways, 10 px below
 jaw_idx = [234, 93, 132, 58, 172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 288, 361, 323, 454]
 jaw = lt[jaw_idx]; jaw = jaw[np.argsort(jaw[:, 0])]
-jx = np.concatenate([[0], jaw[:, 0], [W0]]); jy = np.concatenate([[jaw[0, 1] + 40], jaw[:, 1], [jaw[-1, 1] + 40]])
+# outside the jaw (ears, earlobes, earring, curls under the ears) the cut drops well below the earlobes
+jx = np.concatenate([[0, jaw[0, 0] - 6], jaw[:, 0], [jaw[-1, 0] + 6, W0]])
+jy = np.concatenate([[jaw[0, 1] + 75, jaw[0, 1] + 70], jaw[:, 1], [jaw[-1, 1] + 85, jaw[-1, 1] + 90]])
 limit = np.interp(np.arange(W0), jx, jy) + 10
+# left earlobe joins the neck a bit inside the first jaw point: keep that join (no V notch under the lobe)
+_xs = np.arange(W0); _w = np.clip((jaw[0, 0] + 22 - _xs) / 10, 0, 1)
+limit = np.maximum(limit, _w * (jaw[0, 1] + 72))
 region *= np.clip((limit[None, :] - yy) / 8, 0, 1)
 hsv = cv2.cvtColor(t, cv2.COLOR_RGB2HSV)
 sleeve = 0 * ((hsv[..., 1] < 70) & (hsv[..., 2] > 120) & ((xx < cx - 1.05 * fw) | (yy > chin[1] - 5))).astype(np.float32)   # shirt/collar only, never the hair parting
@@ -31,6 +36,21 @@ closed = cv2.morphologyEx(a.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructur
 a = np.where(left, closed, a)                                   # fill the bites in the left curls
 grey = left & False           # leftover blue-grey sleeve (curls are darker)
 a[grey] = 0
+# ears: rembg leaves the earlobes half transparent (dark background behind them) -> make the whole ear solid,
+# earlobe and gold earring included: skin/gold pixels inside a box around each ear, holes filled
+for (x0, y0, x1, y1) in [(325, 645, 432, 778), (762, 550, 845, 745)]:
+    sub = hsv[y0:y1, x0:x1].astype(np.int32)
+    skin = ((sub[..., 0] <= 25) | (sub[..., 0] >= 170)) & (sub[..., 1] > 25) & (sub[..., 2] > 95)
+    goldp = (sub[..., 0] >= 12) & (sub[..., 0] <= 35) & (sub[..., 1] > 90) & (sub[..., 2] > 110)
+    m = ((skin | goldp) & (a[y0:y1, x0:x1] > 0.05)).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    fill = np.zeros_like(m); cv2.drawContours(fill, [c for c in cnts if cv2.contourArea(c) > 150], -1, 1, -1)
+    fill = cv2.GaussianBlur(fill.astype(np.float32), (0, 0), 1.2)
+    a[y0:y1, x0:x1] = np.maximum(a[y0:y1, x0:x1], fill * (ell[y0:y1, x0:x1] < 1.12))
+# light background caught between the left ear and the curl under it -> out
+_bx = (xx > 290) & (xx < 350) & (yy > 680) & (yy < 735) & (hsv[..., 2] > 140) & (hsv[..., 1] < 70)
+a[cv2.dilate(_bx.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
 a = cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
 a = cv2.GaussianBlur(a, (0, 0), 1.0)
 a = np.clip(a, 0, 1) ** 1.5                                     # thinner soft fringe (no dark rim)
@@ -60,13 +80,23 @@ skin_b = (_hb[..., 0] <= 18) & (_hb[..., 1] > 35) & (_hb[..., 1] < 150) & (_hb[.
 skin_b = cv2.morphologyEx(skin_b.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).astype(bool)
 keep[skin_b] = 0
 keep = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 2.5)
+_hb2 = cv2.cvtColor(np.clip(b[..., :3], 0, 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+gold = (_hb2[..., 0] >= 14) & (_hb2[..., 0] <= 34) & (_hb2[..., 1] > 120) & (_hb2[..., 2] > 120)
+gold &= (by > 860) & (by < 990) & (bx > 585) & (bx < 845)
+gold = cv2.morphologyEx(gold.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+gold = cv2.morphologyEx(gold, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+n_, lab_, st_, _ = cv2.connectedComponentsWithStats(gold)
+big = [1 + int(np.argmax(st_[1:, 4]))]                                   # the choker only (drops earrings)
+choker = np.isin(lab_, big).astype(np.float32)
+choker = cv2.GaussianBlur(choker, (0, 0), 1.0)
+Image.fromarray((choker * 255).astype(np.uint8)).save('choker_mask.png')
 b[..., 3] *= keep
 s = 0.93 * np.linalg.norm(ls[33] - ls[263]) / np.linalg.norm(lt[33] - lt[263])
 tc = np.array([ls[152][0] - 6, ls[152][1] + 2])
 # straighten half of the head tilt (around the chin) and lift the head so a short neck shows above the choker
 tilt = np.degrees(np.arctan2(lt[263][1] - lt[33][1], lt[263][0] - lt[33][0]))
 eye_d = s * np.linalg.norm(lt[33] - lt[263])
-lift = 0.30 * eye_d
+lift = 0.04 * eye_d
 tc = tc + np.array([0, -lift])
 R = cv2.getRotationMatrix2D((float(chin[0]), float(chin[1])), tilt * 0.5, s)     # rotate+scale about the chin
 R[:, 2] += tc - chin
@@ -74,29 +104,6 @@ M = R.astype(np.float32)
 np.save('head_M.npy', M)
 Hb, Wb = b.shape[:2]
 hw = cv2.warpAffine(head, M, (Wb, Hb), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
-# --- neck: own skin tone, in shadow under the chin, hidden behind the choker/dress (body drawn over it)
-pw = cv2.transform(lt[None].astype(np.float32), M)[0]
-jl, jr, cw = pw[172], pw[397], pw[152]                     # jaw corners + chin (warped)
-nw = 0.56 * np.linalg.norm(jr - jl)                        # neck width
-ncx = (jl[0] + jr[0]) / 2 * 0.4 + cw[0] * 0.6
-ntop = min(jl[1], jr[1]) - 4; nbot = 935 + 30
-yy2, xx2 = np.mgrid[:Hb, :Wb]
-half = nw / 2 * (1 + 0.10 * np.clip((yy2 - ntop) / max(nbot - ntop, 1), 0, 1))     # widens a little toward the shoulders
-nmask = np.clip((half - np.abs(xx2 - ncx)) / 10, 0, 1) * np.clip((yy2 - ntop) / 4, 0, 1) * np.clip((nbot - yy2) / 6, 0, 1)
-cheek = hw[int(pw[205][1]) - 6:int(pw[205][1]) + 6, int(pw[205][0]) - 6:int(pw[205][0]) + 6, :3].reshape(-1, 3).astype(np.float32)
-cheek2 = hw[int(pw[425][1]) - 6:int(pw[425][1]) + 6, int(pw[425][0]) - 6:int(pw[425][0]) + 6, :3].reshape(-1, 3).astype(np.float32)
-skin = np.median(np.concatenate([cheek, cheek2]), 0)
-t = np.clip((yy2 - cw[1]) / max(nbot - cw[1], 1), 0, 1)                  # 0 right under the chin -> 1 at the choker
-shade = 0.46 + 0.26 * t ** 0.7                                                 # darker under the chin
-side = 1 - 0.38 * (np.abs(xx2 - ncx) / np.maximum(half, 1)) ** 1.6        # roundness: darker at the sides
-neck_rgb = skin[None, None, :] * (shade * side)[..., None]
-neck_rgb += np.random.default_rng(5).normal(0, 2.0, neck_rgb.shape)
-na = nmask * (1 - np.clip((b[..., 3] / 255.0 - 0.6) / 0.35, 0, 1))        # only solid choker/dress stays in front
-na = cv2.GaussianBlur(na.astype(np.float32), (0, 0), 2.2)
-ha0 = hw[..., 3:4].astype(np.float32) / 255
-comb_rgb = hw[..., :3].astype(np.float32) * ha0 + np.clip(neck_rgb, 0, 255) * (1 - ha0)
-comb_a = np.maximum(hw[..., 3].astype(np.float32), na * 255)
-hw = np.dstack([np.where(comb_a[..., None] > 0, comb_rgb, 0), comb_a]).clip(0, 255).astype(np.uint8)
 Image.fromarray(hw, 'RGBA').save('head.png'); Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGBA').save('body.png')
 ha = hw[..., 3:4].astype(np.float32) / 255
 fig = b.copy(); fig[..., :3] = hw[..., :3] * ha + b[..., :3] * (1 - ha); fig[..., 3] = np.maximum(b[..., 3], hw[..., 3])
