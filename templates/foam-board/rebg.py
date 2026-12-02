@@ -29,7 +29,16 @@ bg = bg * (1 - shade) + np.array([60, 58, 48], np.float32) * shade
 noise = np.random.default_rng(3).normal(0, 1.6, (H, W, 1))
 bg = bg + noise
 # the phone photo is a bit dark/grey: brighten the boards and warm them a touch (their real white)
-im = np.clip(im * 1.25 + np.array([2, 0, -2], np.float32), 0, 255)
+# the phone photo is dull with a cool cast: lift ONLY the highlights (the browns keep their depth),
+# then warm it so the AFFO chocolate brown and the board cream look like the real print
+lab = cv2.cvtColor(np.clip(im, 0, 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+L = lab[..., 0] / 255
+lab[..., 0] = np.clip((L + (1 - L) * 0.55 * L ** 2.2) * 255, 0, 255)          # highlight lift, darks almost unchanged
+dark = np.clip((0.55 - L) / 0.3, 0, 1)                                        # browns
+lab[..., 1] += 2 + 5 * dark                                                   # a bit redder in the browns
+lab[..., 2] += 4 + 9 * dark                                                   # warm: chocolate, cream (not grey-blue)
+lab[..., 0] -= 12 * dark                                                      # deep chocolate like the print
+im = cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
 out = im * a[..., None] + bg * (1 - a[..., None])
 Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save('boards-new-bg.jpg', quality=95)
 print('done', W, H)
