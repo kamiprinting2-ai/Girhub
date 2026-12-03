@@ -306,6 +306,10 @@
   {
    "path": "templates/foam-board",
    "title": "بوست لوحة فوم بورد - معرض وين وبكم"
+  },
+  {
+   "path": "templates/highlight-works",
+   "title": "ستوريات هايلايت أعمالنا"
   }
  ]
 }
