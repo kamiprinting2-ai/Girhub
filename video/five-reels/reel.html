@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Kami five reels</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#EDE9E0}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'IBM Plex Sans Arabic';color:#2E3B2A}
+.a{position:absolute}
+.rd{font-family:'Readex Pro';font-weight:700}
+.ph{position:absolute;overflow:hidden;background:#ddd}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.chip{display:inline-block;background:#EDE9E0;color:#2E3B2A;font-family:'Readex Pro';font-weight:700;border-radius:999px;padding:10px 34px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.pill{display:inline-flex;align-items:center;gap:22px;background:#2E3B2A;color:#EDE9E0;border-radius:999px;padding:22px 46px 26px;font-family:'Readex Pro';font-weight:600;font-size:46px;box-shadow:0 16px 40px rgba(46,59,42,.3)}
+.pill b{direction:ltr;unicode-bidi:isolate;font-weight:700}
+.emoji{font-family:'Noto Color Emoji';font-weight:400}
+.hl{display:inline-block;background:#E2CDCC;border-radius:28px;padding:4px 36px 16px}
+.pol{position:absolute;background:#fbfaf6;padding:16px 16px 70px;box-shadow:0 2px 2px rgba(0,0,0,.12),10px 18px 30px rgba(60,45,25,.28)}
+.pol .ph{position:relative;width:100%;height:100%}
+.pol .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-family:'Aref Ruqaa';font-weight:700;font-size:44px;color:#3b4a35}
+.tape{position:absolute;width:170px;height:48px;background:rgba(226,205,204,.78);box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.grainbg{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply}
+</style></head><body><div id="st"></div>
+<script>
+const V=+(new URLSearchParams(location.search).get('v')||1);
+const st=document.getElementById('st');
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), P=(t,a,b)=>cl((t-a)/(b-a)), lerp=(a,b,p)=>a+(b-a)*p;
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}, out=x=>1-Math.pow(1-cl(x),3), out5=x=>1-Math.pow(1-cl(x),5);
+const spring=x=>{x=cl(x);return x>=1?1:1-Math.exp(-6.5*x)*Math.cos(11*x)};
+const $=id=>document.getElementById(id);
+const img=n=>`photos/${n}.jpg`;
+const WA=`<svg width="56" height="56" viewBox="0 0 24 24"><path fill="#9CAB86" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#EDE9E0" d="M16.9 14.3c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1-.3.2-.6.1a7 7 0 0 1-3.4-3c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.3 5.3 0 0 0 1.1 2.8 12 12 0 0 0 4.6 4.1c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.2-.3-.3-.6-.4z"/></svg>`;
+const NOISE=`<svg class="grainbg" width="1080" height="1920"><filter id="gn"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .4 0"/></filter><rect width="100%" height="100%" filter="url(#gn)"/></svg>`;
+// shared end card (sage, brand). starts at time T0
+function endHTML(){return `<div id="end" class="a" style="inset:0;opacity:0;background:linear-gradient(200deg,#B2BF9D,#9CAB86)">${NOISE}
+ <div class="a" style="left:0;right:0;top:560px;text-align:center"><div class="rd" id="en1" style="font-size:84px">عندكم فكرة لمشروعكم؟</div><div class="rd hl" id="en2" style="font-size:60px;margin-top:22px;white-space:nowrap">نصمم وننفذ أي ديزاين تبونه <span class="emoji">🤍</span></div></div>
+ <div class="a" id="en3" style="left:0;right:0;top:1060px;text-align:center"><div class="pill">${WA}<span>حيّاكم على الواتساب</span><b>66606959</b></div><div class="rd" style="margin-top:28px;font-size:42px;font-weight:600;direction:ltr">@kami.printing</div></div></div>`}
+function endAt(t,T0){const e=$('end');e.style.opacity=t>=T0?1:0;e.style.zIndex=50;
+ const a=out5(P(t,T0-.05,T0+.35)),b=spring(P(t,T0+.15,T0+.7)),c=spring(P(t,T0+.4,T0+1.0));
+ $('en1').style.opacity=a;$('en1').style.transform=`translateY(${(1-a)*70}px)`;
+ $('en2').style.opacity=cl(b*2);$('en2').style.transform=`scale(${.8+.2*b})`;
+ $('en3').style.opacity=t<T0+.4?0:1;$('en3').style.transform=`translateY(${(1-c)*200}px)`;
+ e.style.transform=`scale(${1+Math.max(0,t-T0)*.01})`;}
+const R={};
+/* ===== V1: kinetic flash cuts (128 BPM) ===== */
+R[1]={DUR:14,BPM:128,build(){
+  const B=60/128; this.B=B;
+  this.seq=[['own-cups','أكواب'],['cards-blank','كروت'],['own-sticker','ستيكرات'],['wedding-1','دعوات'],['kraft-box','علب'],['gift-tag','تاقات'],['thanks-kraft','بطاقات'],['own-toppers','لمسات ضيافة'],['kraft-bag','أكياس'],['notebooks','دفاتر'],['own-sheet','ستيكر شيت'],['printer','بنرات']];
+  st.innerHTML=`<div class="a" style="inset:0;background:#2E3B2A"></div>
+  <div id="hk" class="a" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#EDE9E0"><div class="rd" id="h1" style="font-size:150px">كل شي ورق..</div><div class="rd hl" id="h2" style="font-size:120px;color:#2E3B2A;margin-top:20px">نسويه ✦</div></div>
+  ${this.seq.map((s,i)=>`<div class="ph" id="f${i}" style="inset:0;opacity:0"><img src="${img(s[0])}"></div><div class="a" id="w${i}" style="left:0;right:0;top:820px;text-align:center;opacity:0"><span class="rd" style="font-size:170px;color:#fff;text-shadow:0 8px 40px rgba(0,0,0,.45)">${s[1]}</span></div>`).join('')}
+  <div id="trio" class="a" style="inset:0;background:#EDE9E0;opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">${['نصمم.','نطبع.','نوصّل.'].map((w,i)=>`<div class="rd" id="tw${i}" style="font-size:190px;line-height:1.1">${w}</div>`).join('')}</div>
+  ${endHTML()}`;
+  this.SFX=[[0,'pop']];const s0=2*B*2; this.s0=s0;
+  this.seq.forEach((_,i)=>this.SFX.push([s0+i*B,'tick']));
+  const t3=s0+this.seq.length*B; this.t3=t3; [0,1,2].forEach(i=>this.SFX.push([t3+i*B*2,'thump']));
+  this.TE=t3+6*B+.1; this.SFX.push([this.TE,'whoosh']);this.SFX.push([this.TE+.7,'pop']);},
+ render(t){const B=this.B,s0=this.s0;
+  const h=out5(P(t,-.3,.3)); $('h1').style.transform=`translateY(${(1-h)*60}px)`; $('h2').style.transform=`scale(${.9+.1*spring(P(t,0,.7))}) rotate(${-3+3*spring(P(t,0,.7))}deg)`;
+  $('hk').style.opacity=t<s0?1:0; $('hk').style.transform=`scale(${1+t*.03})`;
+  this.seq.forEach((s,i)=>{const a=s0+i*B,on=t>=a&&t<a+B; const p=P(t,a,a+B);
+    $('f'+i).style.opacity=on?1:0; $('f'+i).querySelector('img').style.transform=`scale(${1.12-.08*out(p)}) rotate(${(i%2?1:-1)*1.5*(1-out(p))}deg)`;
+    $('w'+i).style.opacity=on?1:0; $('w'+i).style.transform=`scale(${1.25-.25*out5(P(t,a,a+.18))})`;});
+  const t3=this.t3; $('trio').style.opacity=t>=t3&&t<this.TE?1:0;
+  [0,1,2].forEach(i=>{const p=spring(P(t,t3+i*B*2,t3+i*B*2+.5)); const el=$('tw'+i); el.style.opacity=t<t3+i*B*2?0:1; el.style.transform=`translateX(${(1-p)*-300}px)`; el.style.color=i===2?'#9A5B63':'#2E3B2A';});
+  endAt(t,this.TE);}};
+/* ===== V2: scrapbook pan (100 BPM) ===== */
+R[2]={DUR:15,BPM:100,build(){
+  this.items=[['wedding-1','دعوات زواج',-5,80,0],['own-cups','أكواب مطبوعة',6,560,330],['thanks-kraft','بطاقات شكر',-7,60,830],['own-sticker','ستيكرات مقصوصة',5,540,1180],['gift-tag','تاقات للهدايا',-4,90,1640],['boxes','علب بهويتكم',7,560,1990],['toppers-pink','لمسات للحفلات',-6,70,2460],['notebooks','دفاتر بهويتكم',4,540,2810]];
+  const H=3500; this.H=H;
+  st.innerHTML=`<div id="board" class="a" style="left:0;top:0;width:1080px;height:${H}px;background:#EFE7D8">
+   <svg class="a" width="1080" height="${H}" style="opacity:.55;mix-blend-mode:multiply"><filter id="pp"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 .55 0 0 0 0 .48 0 0 0 0 .38 0 0 0 .45 0"/></filter><rect width="100%" height="100%" filter="url(#pp)"/>
+   ${[...Array(60)].map((_,i)=>`<line x1="0" x2="1080" y1="${i*60}" y2="${i*60}" stroke="#9CAB86" stroke-opacity=".18" stroke-width="2"/>`).join('')}</svg>
+   ${this.items.map((it,i)=>`<div class="pol" id="p${i}" style="left:${it[3]}px;top:${it[4]+520}px;width:440px;height:600px;transform:rotate(${it[2]}deg)"><div class="ph"><img src="${img(it[0])}"></div><div class="cap">${it[1]}</div><div class="tape" style="left:135px;top:-22px;transform:rotate(${-it[2]*1.5}deg)"></div></div>`).join('')}
+   <svg class="a" width="1080" height="${H}" style="z-index:3">${this.items.slice(0,-1).map((it,i)=>{const n=this.items[i+1];const x1=it[3]+220,y1=it[4]+520+620,x2=n[3]+220,y2=n[4]+520-10;return `<path id="ar${i}" d="M${x1} ${y1} C ${x1} ${y1+120}, ${x2} ${y2-120}, ${x2} ${y2}" stroke="#9A5B63" stroke-width="5" fill="none" stroke-dasharray="14 12" stroke-linecap="round"/>`}).join('')}</svg>
+  </div>
+  <div class="a" id="ttl" style="left:0;right:0;top:170px;text-align:center;z-index:5"><div class="rd" style="font-size:96px;font-family:'Aref Ruqaa'">دفتر أفكارنا ✦</div><div class="rd hl" style="font-size:52px;margin-top:6px">من الكرت.. للعلبة</div></div>
+  ${endHTML()}`;
+  this.TE=12.6; this.SFX=[[0,'paper']];this.items.forEach((_,i)=>this.SFX.push([.3+i*1.45,'tape']));this.SFX.push([this.TE,'whoosh']);this.SFX.push([this.TE+.7,'pop']);},
+ render(t){const cam=io(P(t,.6,this.TE))*(this.H-1920+80); $('board').style.transform=`translateY(${-cam}px)`;
+  const tt=out5(P(t,-.3,.3)); $('ttl').style.opacity=t<1.6?1:1-P(t,1.6,2.0); $('ttl').style.transform=`translateY(${(1-tt)*-40 - Math.max(0,t-1.6)*120}px)`;
+  this.items.forEach((it,i)=>{const a=.3+i*1.45,p=spring(P(t,a,a+.7)); const el=$('p'+i); el.style.opacity=t<a-.05?0:1; el.style.transform=`rotate(${it[2]*(1+ (1-p)*1.5)}deg) scale(${1.25-.25*p})`;});
+  this.items.slice(0,-1).forEach((_,i)=>{const p=$('ar'+i);p.style.opacity=t>.3+i*1.45+.6?1:0;});
+  endAt(t,this.TE);}};
+/* ===== V3: catalogue grid (110 BPM) ===== */
+R[3]={DUR:14,BPM:110,build(){
+  this.g=[['own-cups','أكواب'],['wedding-3','دعوات'],['own-sticker','ستيكرات'],['kraft-box','علب'],['thanks-tulips','بطاقات'],['own-toppers','لمسات ضيافة'],['tags','تاقات'],['notebooks','دفاتر'],['kraft-bag','أكياس']];
+  const W=320,H=400,G=24,X0=(1080-3*W-2*G)/2,Y0=460; this.L=this.g.map((_,i)=>({x:X0+(2-i%3)*(W+G),y:Y0+Math.floor(i/3)*(H+G),w:W,h:H}));
+  st.innerHTML=`<div class="a" style="inset:0;background:#EDE9E0"></div>${NOISE}
+  <div class="a" id="ttl" style="left:0;right:0;top:200px;text-align:center"><span class="rd" style="font-size:100px">شنو نطبع لكم؟</span></div>
+  ${this.g.map((s,i)=>`<div class="ph" id="g${i}" style="border-radius:26px;box-shadow:0 14px 34px rgba(46,59,42,.2)"><img src="${img(s[0])}"><div class="a" id="gl${i}" style="left:0;right:0;bottom:18px;text-align:center;opacity:0"><span class="chip" style="font-size:40px">${s[1]}</span></div></div>`).join('')}
+  ${endHTML()}`;
+  const order=[4,1,2,5,8,7,6,3,0]; this.ord=order; this.SFX=[[0,'pop']]; order.forEach((k,j)=>this.SFX.push([Math.max(0,j*.12-.2),'pop']));
+  this.fz=[0,2,3,5,6]; this.fz.forEach((k,j)=>{this.SFX.push([2.6+j*1.6,'whoosh']);this.SFX.push([2.9+j*1.6,'tick'])});
+  this.TE=11.0; this.SFX.push([this.TE,'whoosh']); this.SFX.push([this.TE+.7,'pop']);},
+ render(t){const tt=out5(P(t,-.4,.3)); $('ttl').style.transform=`translateY(${(1-tt)*-60}px)`;
+  this.g.forEach((s,i)=>{const j=this.ord.indexOf(i), a=j*.12-.5, p=spring(P(t,a,a+.6)); const L=this.L[i], el=$('g'+i);
+    let x=L.x,y=L.y,w=L.w,h=L.h,z=1,op=t<a?0:1, sc=.6+.4*p;
+    const fi=this.fz.indexOf(i);
+    if(fi>=0){const f0=2.6+fi*1.6, fp=io(P(t,f0,f0+.4))*(1-io(P(t,f0+1.2,f0+1.55)));
+      if(fp>0){x=lerp(L.x,90,fp);y=lerp(L.y,420,fp);w=lerp(L.w,900,fp);h=lerp(L.h,1125,fp);z=10;}
+      $('gl'+i).style.opacity=fp>.6?1:0; $('gl'+i).querySelector('.chip').style.fontSize=(40+fp*30)+'px';
+      el.querySelector('img').style.transform=`scale(${1+fp*.06*P(t,f0,f0+1.5)})`;}
+    else $('gl'+i).style.opacity=0;
+    Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:z,opacity:op,transform:`scale(${sc})`});});
+  endAt(t,this.TE);}};
+/* ===== V4: risograph (118 BPM) ===== */
+R[4]={DUR:14,BPM:118,build(){
+  this.s=[['wedding-3','دعوات'],['own-sheet','ستيكر شيت'],['boxes','علب'],['thanks-kraft','بطاقات'],['printer','بنرات'],['own-cups','أكواب']];
+  st.innerHTML=`<div class="a" style="inset:0;background:#F3EEE3"></div>
+  <svg width="0" height="0" class="a"><filter id="duoG"><feColorMatrix type="matrix" values=".33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.18 0.95"/><feFuncG type="table" tableValues="0.23 0.93"/><feFuncB type="table" tableValues="0.16 0.89"/></feComponentTransfer></filter>
+  <filter id="duoP"><feColorMatrix type="matrix" values=".33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.85 1"/><feFuncG type="table" tableValues="0.45 1"/><feFuncB type="table" tableValues="0.5 1"/></feComponentTransfer></filter></svg>
+  <div class="a" id="big" style="left:0;right:0;top:150px;text-align:center;z-index:6"><div class="rd" style="font-size:120px;color:#2E3B2A;mix-blend-mode:multiply">من الفكرة..</div><div class="rd" style="font-size:150px;color:#D98E93;margin-top:-20px;mix-blend-mode:multiply">للورق ✦</div></div>
+  ${this.s.map((s,i)=>`<div class="a" id="r${i}" style="left:90px;top:560px;width:900px;height:1125px;opacity:0">
+    <div class="ph" id="rp${i}" style="inset:0;mix-blend-mode:multiply"><img src="${img(s[0])}" style="filter:url(#duoP)"></div>
+    <div class="ph" id="rg${i}" style="inset:0;mix-blend-mode:multiply"><img src="${img(s[0])}" style="filter:url(#duoG)"></div>
+    <div class="ph" id="rc${i}" style="inset:0;opacity:0"><img src="${img(s[0])}"></div>
+    <div class="a" style="left:-20px;bottom:-40px;z-index:3"><span class="chip" style="font-size:52px;background:#2E3B2A;color:#F3EEE3">${s[1]}</span></div></div>`).join('')}
+  <div class="a" style="inset:0;z-index:7;pointer-events:none;mix-blend-mode:multiply;opacity:.55;background-image:radial-gradient(rgba(46,59,42,.35) 1.4px,transparent 1.6px);background-size:9px 9px"></div>
+  ${NOISE.replace('class="grainbg"','class="grainbg" style="z-index:8"')}
+  <div class="a" id="reg" style="left:40px;top:40px;z-index:9;opacity:.6"><svg width="70" height="70"><circle cx="35" cy="35" r="22" stroke="#2E3B2A" fill="none" stroke-width="3"/><path d="M35 0V70M0 35H70" stroke="#2E3B2A" stroke-width="3"/></svg></div>
+  ${endHTML()}`;
+  this.D=1.55; this.SFX=[[0,'thump']]; this.s.forEach((_,i)=>{this.SFX.push([.9+i*this.D,'press']);this.SFX.push([.9+i*this.D+.55,'tick'])});
+  this.TE=.9+this.s.length*this.D+.2; this.SFX.push([this.TE,'whoosh']);this.SFX.push([this.TE+.7,'pop']);},
+ render(t){const D=this.D;
+  $('big').style.transform=`translate(${Math.sin(t*9)*2}px,${(1-out5(P(t,-.3,.3)))*-80}px)`;
+  this.s.forEach((s,i)=>{const a=.9+i*D, on=t>=a&&t<a+D+.15, p=P(t,a,a+.55), q=out5(p);
+    const el=$('r'+i); el.style.opacity=on?1:0; el.style.zIndex=2+i;
+    el.style.transform=`translateY(${(1-q)*1500}px) rotate(${(i%2?2:-2)*(1-q)+ (i%2?.8:-.8)}deg)`;
+    const off=(1-out(P(t,a+.35,a+.75)))*26; $('rp'+i).style.transform=`translate(${off}px,${-off*.6}px)`; $('rg'+i).style.transform=`translate(${-off}px,${off*.5}px)`;
+    $('rc'+i).style.opacity=.55*out(P(t,a+.7,a+1.1));});
+  endAt(t,this.TE);}};
+/* ===== V5: swipe card stack (96 BPM) ===== */
+R[5]={DUR:15,BPM:96,build(){
+  this.c=[['wedding-3','دعوات زواج','#E8E2D6'],['own-toppers','لمسات ضيافة','#EBDCD7'],['cards-blank','بزنس كارد','#E4E4DE'],['own-sticker','ستيكرات','#E6DCCF'],['gift-tag','تاقات','#E9DFD0'],['thanks-tulips','بطاقات شكر','#EFE3E0'],['kraft-bag','أكياس','#E7DED0'],['own-cups','أكواب','#E3E6DA']];
+  const n=this.c.length; st.innerHTML=`<div class="a" id="bg" style="inset:0;background:#E8E2D6"></div>${NOISE}
+  <div class="a" style="left:0;right:0;top:215px;text-align:center"><div class="rd" style="font-size:88px">اختاروا اللي يناسبكم..</div><div class="rd hl" style="font-size:60px;margin-top:10px">ونسويه لكم بهويتكم</div></div>
+  ${this.c.map((c,i)=>`<div class="a" id="k${i}" style="left:140px;top:560px;width:800px;height:1000px;border-radius:44px;overflow:hidden;box-shadow:0 30px 70px rgba(46,59,42,.28);z-index:${n-i}"><div class="ph" style="inset:0"><img src="${img(c[0])}"></div>
+    <div class="a" style="left:0;right:0;bottom:0;height:230px;background:linear-gradient(transparent,rgba(30,35,28,.65))"></div>
+    <div class="a" style="right:44px;bottom:44px;color:#fff;font-family:'Readex Pro';font-weight:700;font-size:64px">${c[1]}</div>
+    <div class="a" style="left:44px;bottom:52px;color:#fff;font-family:'Readex Pro';font-weight:600;font-size:40px;opacity:.9">${['١','٢','٣','٤','٥','٦','٧','٨'][i]} من ٨</div></div>`).join('')}
+  ${endHTML()}`;
+  this.D=1.3; this.SFX=[[0,'pop']]; this.c.forEach((_,i)=>this.SFX.push([1.2+i*this.D,'swipe']));
+  this.TE=1.2+n*this.D-.3; this.SFX.push([this.TE,'whoosh']);this.SFX.push([this.TE+.7,'pop']);},
+ render(t){const D=this.D,n=this.c.length;
+  this.c.forEach((c,i)=>{const a=1.2+i*D, sw=io(P(t,a,a+.45)); const depth=Math.max(0,i-Math.floor(cl((t-1.2)/D,0,n)));
+    const el=$('k'+i); const dir=i%2?1:-1; const rise=out5(P(t,-.3+i*.05,.4+i*.05));
+    el.style.opacity=sw>=1||depth>3?0:1;
+    el.style.transform=`translate(${dir*sw*1300}px,${depth*34 + (1-rise)*400}px) rotate(${dir*sw*24 + (depth? (i%2?2.5:-2.5):0)}deg) scale(${1-depth*.05})`;
+    if(t>=a-D&&t<a) $('bg').style.background=c[2];});
+  endAt(t,this.TE);}};
+const cur=R[V]; cur.build(); window.DUR=cur.DUR; window.BPM=cur.BPM; window.SFX=cur.SFX; window.renderAt=t=>cur.render(t); window.renderAt(0);
+</script></body></html>

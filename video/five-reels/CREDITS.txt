@@ -1,0 +1,19 @@
+مصادر الصور (ريلز «٥ ريلز متنوعة»)
+- صور كامي الحقيقية: own-cups, own-sticker, own-sheet, own-toppers (شغل كامي).
+- باقي الصور من Unsplash برخصة Unsplash المجانية (استخدام تجاري مسموح، بدون ذكر المصدر). كلها تلوّنت بنفس الدرجات (tools/grade.py).
+  وبطاقة الزواج wedding-1 انمسحت منها الأسماء (tools/clean_text.py).
+  cards-blank   Avtar Singh            https://unsplash.com/photos/a-blank-white-card-rests-on-a-wrinkled-white-fabric-UfKsb8GF4FA
+  thanks-tulips Campbell's Photography https://unsplash.com/photos/pink-tulips-with-happy-birthday-greeting-card-AOHnJOZ4QJw
+  thanks-kraft  Towfiqu barbhuiya      https://unsplash.com/photos/a-thank-you-note-sitting-on-top-of-a-table-next-to-a-pair-of-glasses-K_kXe_4TkwU
+  wedding-1     Micah & Sammie Chaffin https://unsplash.com/photos/wedding-stationery-suite-with-neutral-ribbon-and-dried-flowers-R3I0suktDrM
+  wedding-3     Fiona Murray-deGraaff  https://unsplash.com/photos/a-wedding-stationery-with-a-black-and-white-envelope-a0BlHWem6l0
+  tags          Angèle Kamp            https://unsplash.com/photos/four-paper-card-tags-KaeaUITiWnc
+  gift-tag      Natalia Arkusha        https://unsplash.com/photos/a-present-wrapped-in-brown-paper-and-tied-with-twine-4cDjb_aoh1g
+  boxes         Mildlee                https://unsplash.com/photos/brown-cardboard-box-on-white-table-fMveBTz2qWw
+  kraft-box     Christopher Bill       https://unsplash.com/photos/brown-cardboard-box-on-white-surface-3l19r5EOZaw
+  notebooks     Anna Evans             https://unsplash.com/photos/notebooks-with-grid-paper-and-covers-X3jAModcnMU
+  kraft-bag     Kelly Sikkema          https://unsplash.com/photos/beige-eco-bag-1Pgq9ZpIatI
+  toppers-pink  Robert Anderson        https://unsplash.com/photos/pink-cupcakes-on-tray--gDHgEcec6Q
+  printer       Geri Sakti             https://unsplash.com/photos/industrial-printer-with-pink-banner-CYrYxz-uvE4
+ملاحظة: الصور مو من شغل كامي، فالنص بالفيديو ما يقول «من أعمالنا»، يقول «نطبع لكم / نسويه لكم».
+الموسيقى والمؤثرات مولّدة بالكود (audio.py)، بدون عينات وبدون حقوق.
