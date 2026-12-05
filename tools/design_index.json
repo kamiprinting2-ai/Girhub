@@ -318,6 +318,10 @@
   {
    "path": "templates/quran-bookmarks",
    "title": "بوست فواصل قرآن بصور الأطفال"
+  },
+  {
+   "path": "templates/tv-print-offer",
+   "title": "شاشة المحل - عرض طباعة A4"
   }
  ]
 }
